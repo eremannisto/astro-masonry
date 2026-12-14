@@ -28,11 +28,7 @@ const items = [
 
 <Layout title="Min-width — fluid columns">
   <h1>Auto columns (min 200px, up to 12)</h1>
-  <Masonry
-    autoColumns={200}
-    gap="1rem"
-    aria-label="Fluid masonry grid"
-  >
+  <Masonry autoColumns={200} gap="1rem" aria-label="Fluid masonry grid">
     {items.map((item) => (
       <Card color="yellow" height={item.height} testId={`item-${item.id}`}>
         <Circle color="yellow">{item.id}</Circle>

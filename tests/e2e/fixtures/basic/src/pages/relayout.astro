@@ -15,11 +15,9 @@ const items = [
 <Layout title="Re-layout — different heights">
   <h1>Re-layout</h1>
   <Masonry columns={2} gap="1rem" aria-label="Re-layout masonry grid">
-    {
-      items.map((item) => (
-        <div class="block" data-testid={`item-${item.id}`} style={`height: ${item.height}px`} />
-      ))
-    }
+    {items.map((item) => (
+      <div class="block" data-testid={`item-${item.id}`} style={`height: ${item.height}px`} />
+    ))}
   </Masonry>
 </Layout>
 

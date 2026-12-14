@@ -23,12 +23,7 @@ const items = [
 
 <Layout title="Sequential — round-robin distribution">
   <h1>Sequential (round-robin) columns</h1>
-  <Masonry
-    columns={3}
-    sequential
-    gap="1rem"
-    aria-label="Sequential masonry grid"
-  >
+  <Masonry columns={3} sequential gap="1rem" aria-label="Sequential masonry grid">
     {items.map((item) => (
       <Card color="green" height={item.height} testId={`item-${item.id}`}>
         <a href={`#item-${item.id}`} data-testid={`link-${item.id}`}>

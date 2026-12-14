@@ -110,7 +110,11 @@ test.describe("Keyboard navigation", () => {
 
   test("arrow keys do nothing when focus is outside the masonry", async ({ page }) => {
     // Focus the document body (outside masonry)
-    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
     const focusBefore = await page.evaluate(() => document.activeElement?.tagName)
 
     await page.keyboard.press("ArrowDown")

@@ -24,12 +24,7 @@ const items = [
 
 <Layout title="Auto-cap — fluid columns with maximum">
   <h1>Auto columns capped at 3</h1>
-  <Masonry
-    autoColumns={200}
-    columns={3}
-    gap="1rem"
-    aria-label="Capped fluid masonry grid"
-  >
+  <Masonry autoColumns={200} columns={3} gap="1rem" aria-label="Capped fluid masonry grid">
     {items.map((item) => (
       <Card color="blue" height={item.height} testId={`item-${item.id}`}>
         <Circle color="blue">{item.id}</Circle>

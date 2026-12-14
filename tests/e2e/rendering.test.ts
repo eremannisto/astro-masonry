@@ -7,6 +7,38 @@ import { expect, test } from "@playwright/test"
 const ready = (page: import("@playwright/test").Page) =>
   page.waitForSelector("[data-masonry][data-masonry-ready]")
 
+/** Returns the item test IDs in each visible column, e.g. "item-1,item-3 | item-2,item-4". */
+const arrangement = (page: import("@playwright/test").Page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]"))
+      .filter((column) => column.style.display !== "none")
+      .map((column) =>
+        Array.from(column.children)
+          .map((item) => item.getAttribute("data-testid"))
+          .join(",")
+      )
+      .join(" | ")
+  )
+
+/**
+ * Counts layout() calls from now on. Every layout() stages items in
+ * [data-masonry-slot] again, so count how often the slot comes back.
+ */
+const countLayouts = (page: import("@playwright/test").Page) =>
+  page.evaluateHandle(() => {
+    const counter = { count: 0 }
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of Array.from(mutation.addedNodes)) {
+          if (node instanceof HTMLElement && node.hasAttribute("data-masonry-slot")) {
+            counter.count++
+          }
+        }
+      }
+    }).observe(document.querySelector("[data-masonry]")!, { childList: true })
+    return counter
+  })
+
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
@@ -49,8 +81,8 @@ test.describe("Layout", () => {
     // 3 Columns requested; columns with items should be exactly 3
     const activeCount = await page.evaluate(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length
     )
     expect(activeCount).toBe(3)
@@ -80,8 +112,8 @@ test.describe("Layout", () => {
     await ready(page)
     const active = await page.evaluate(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length
     )
     expect(active).toBe(3)
@@ -89,16 +121,16 @@ test.describe("Layout", () => {
     await page.setViewportSize({ width: 600, height: 800 })
     await page.waitForFunction(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length === 2
     )
 
     await page.setViewportSize({ width: 320, height: 800 })
     await page.waitForFunction(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length === 1
     )
   })
@@ -112,8 +144,8 @@ test.describe("Layout", () => {
 
     const active = await page.evaluate(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length
     )
     expect(active).toBe(4)
@@ -122,8 +154,8 @@ test.describe("Layout", () => {
     await page.setViewportSize({ width: 300, height: 800 })
     await page.waitForFunction(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length === 1
     )
   })
@@ -136,8 +168,8 @@ test.describe("Layout", () => {
 
     const active = await page.evaluate(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length
     )
     expect(active).toBe(3)
@@ -153,8 +185,8 @@ test.describe("Layout", () => {
 
     const at1024 = await page.evaluate(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length
     )
     expect(at1024).toBe(3)
@@ -162,8 +194,8 @@ test.describe("Layout", () => {
     await page.setViewportSize({ width: 640, height: 800 })
     await page.waitForFunction(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length === 2
     )
   })
@@ -179,7 +211,7 @@ test.describe("Layout", () => {
       Array.from(document.querySelectorAll<HTMLElement>("[data-masonry]")).map((root) => {
         const columns = Array.from(
           root.querySelectorAll<HTMLElement>("[data-masonry-column]")
-        ).filter((c) => c.style.display !== "none")
+        ).filter((column) => column.style.display !== "none")
         return {
           count: columns.length,
           width: columns[0].getBoundingClientRect().width,
@@ -201,8 +233,8 @@ test.describe("Layout", () => {
 
     const active = await page.evaluate(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length
     )
     expect(active).toBeGreaterThanOrEqual(1)
@@ -289,8 +321,8 @@ test.describe("Dynamic insertion", () => {
     await page.setViewportSize({ width: 400, height: 600 })
     await page.waitForFunction(
       () =>
-        Array.from(document.querySelectorAll("[data-masonry-column]")).filter(
-          (c) => (c as HTMLElement).style.display !== "none"
+        Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
+          (column) => column.style.display !== "none"
         ).length === 1
     )
 
@@ -338,7 +370,7 @@ test.describe("Hidden grid", () => {
         page.evaluate(
           () =>
             Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]")).filter(
-              (c) => c.style.display !== "none" && c.children.length > 0
+              (column) => column.style.display !== "none" && column.children.length > 0
             ).length
         )
       )
@@ -352,19 +384,6 @@ test.describe("Hidden grid", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("Refresh", () => {
-  /** Returns the item test IDs in each visible column, e.g. "item-1,item-3 | item-2,item-4". */
-  const arrangement = (page: import("@playwright/test").Page) =>
-    page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]"))
-        .filter((c) => c.style.display !== "none")
-        .map((c) =>
-          Array.from(c.children)
-            .map((el) => (el as HTMLElement).dataset.testid)
-            .join(",")
-        )
-        .join(" | ")
-    )
-
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 600 })
     await page.goto("/refresh")
@@ -406,7 +425,10 @@ test.describe("Refresh", () => {
       document.querySelector("[data-masonry]")!.dispatchEvent(new CustomEvent("masonry:refresh"))
       count += observer
         .takeRecords()
-        .reduce((sum, m) => sum + m.addedNodes.length + m.removedNodes.length, 0)
+        .reduce(
+          (sum, mutation) => sum + mutation.addedNodes.length + mutation.removedNodes.length,
+          0
+        )
       observer.disconnect()
       return count
     })
@@ -439,38 +461,6 @@ test.describe("Refresh", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("Stability", () => {
-  /** Returns the item test IDs in each visible column, e.g. "item-1,item-4 | ...". */
-  const arrangement = (page: import("@playwright/test").Page) =>
-    page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>("[data-masonry-column]"))
-        .filter((c) => c.style.display !== "none")
-        .map((c) =>
-          Array.from(c.children)
-            .map((el) => (el as HTMLElement).dataset.testid)
-            .join(",")
-        )
-        .join(" | ")
-    )
-
-  /**
-   * Counts layout() calls from now on. Every layout() stages items in
-   * [data-masonry-slot] again, so count how often the slot comes back.
-   */
-  const countLayouts = (page: import("@playwright/test").Page) =>
-    page.evaluateHandle(() => {
-      const counter = { count: 0 }
-      new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-          for (const node of Array.from(mutation.addedNodes)) {
-            if (node instanceof HTMLElement && node.hasAttribute("data-masonry-slot")) {
-              counter.count++
-            }
-          }
-        }
-      }).observe(document.querySelector("[data-masonry]")!, { childList: true })
-      return counter
-    })
-
   test("equal-height items keep their columns on small width changes", async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 800 })
     await page.goto("/stability")
@@ -480,7 +470,7 @@ test.describe("Stability", () => {
     for (let width = 999; width >= 980; width--) {
       await page.setViewportSize({ width, height: 800 })
       await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       )
       expect(await arrangement(page)).toBe(initial)
     }
@@ -497,7 +487,7 @@ test.describe("Stability", () => {
     // items measured in a hidden slot would get 0 px and alternate the columns.
     await page.setViewportSize({ width: 700, height: 800 })
     await page.evaluate(
-      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     )
     expect(await arrangement(page)).toBe(expected)
   })

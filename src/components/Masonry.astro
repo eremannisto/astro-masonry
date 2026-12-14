@@ -72,8 +72,8 @@ const minWidth =
     data-breakpoints={breakpoints ? JSON.stringify(breakpoints) : undefined}
     data-sequential={sequential || undefined}
   >
-    {Array.from({ length: maxColumns }).map((_, i) => (
-      <div data-masonry-column data-index={i} />
+    {Array.from({ length: maxColumns }).map((_, index) => (
+      <div data-masonry-column data-index={index} />
     ))}
   </div>
 </div>
@@ -120,54 +120,53 @@ const minWidth =
 
 <script>
   /** Selector for the first focusable descendant within a masonry item. */
-  const FOCUSABLE_SELECTOR =
-    'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE_SELECTOR = 'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
   /** Selector for fields that use the arrow keys to move the text cursor or change the value. */
-  const FIELD_SELECTOR = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])';
+  const FIELD_SELECTOR = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])'
 
   /** Radix for parsing integer data attributes. */
-  const DECIMAL = 10;
+  const DECIMAL = 10
 
   /** Max column height difference in px that counts as equal. */
-  const HEIGHT_TOLERANCE = 1;
+  const HEIGHT_TOLERANCE = 1
 
   class MasonryInstance {
-    private root: HTMLElement;
-    private grid: HTMLElement;
-    private slot: HTMLElement;
-    private columns: HTMLElement[];
-    private items: HTMLElement[];
-    private resizeObserver: ResizeObserver;
+    private root: HTMLElement
+    private grid: HTMLElement
+    private slot: HTMLElement
+    private columns: HTMLElement[]
+    private items: HTMLElement[]
+    private resizeObserver: ResizeObserver
     /** The root width of the last layout, from getRootWidth(). */
-    private lastWidth: number;
+    private lastWidth: number
     /** The animation frame of the next layout after a resize. */
-    private resizeFrame: number;
-    private boundHandleKeyDown: (e: KeyboardEvent) => void;
-    private boundHandleRefresh: (e: Event) => void;
+    private resizeFrame: number
+    private boundHandleKeyDown: (event: KeyboardEvent) => void
+    private boundHandleRefresh: (event: Event) => void
 
     /**
      * @param {HTMLElement} root - The masonry root element for this instance.
      */
     constructor(root: HTMLElement) {
-      this.root = root;
-      this.grid = root.querySelector("[data-masonry-grid]")!;
-      this.slot = root.querySelector("[data-masonry-slot]")!;
-      this.columns = Array.from(root.querySelectorAll("[data-masonry-column]"));
-      this.items = Array.from(this.slot.children) as HTMLElement[];
-      this.lastWidth = -1;
-      this.resizeFrame = 0;
-      this.boundHandleKeyDown = this.handleKeyDown.bind(this);
-      this.boundHandleRefresh = this.handleRefresh.bind(this);
+      this.root = root
+      this.grid = root.querySelector("[data-masonry-grid]")!
+      this.slot = root.querySelector("[data-masonry-slot]")!
+      this.columns = Array.from(root.querySelectorAll("[data-masonry-column]"))
+      this.items = Array.from(this.slot.children) as HTMLElement[]
+      this.lastWidth = -1
+      this.resizeFrame = 0
+      this.boundHandleKeyDown = this.handleKeyDown.bind(this)
+      this.boundHandleRefresh = this.handleRefresh.bind(this)
 
       // Only a new width needs a new layout. Height-only changes (DevTools edits,
       // content reflow, layout() itself moving items) keep the columns as they are, so
       // editing a value in the inspector does not make the items jump.
       this.resizeObserver = new ResizeObserver(() => {
-        this.requestResizeLayout();
-      });
+        this.requestResizeLayout()
+      })
 
-      this.init();
+      this.init()
     }
 
     /**
@@ -177,31 +176,31 @@ const minWidth =
      * @returns {void}
      */
     private init(): void {
-      const images = this.slot.querySelectorAll<HTMLImageElement>("img");
-      const pending = Array.from(images).filter((img) => !img.complete);
+      const images = this.slot.querySelectorAll<HTMLImageElement>("img")
+      const pending = Array.from(images).filter((img) => !img.complete)
 
       if (pending.length === 0) {
-        this.layout();
+        this.layout()
       } else {
-        let loaded = 0;
+        let loaded = 0
 
         const onLoad = (): void => {
-          loaded++;
+          loaded++
 
           if (loaded === pending.length) {
-            this.layout();
+            this.layout()
           }
-        };
+        }
 
         pending.forEach((img) => {
-          img.addEventListener("load", onLoad, { once: true });
-          img.addEventListener("error", onLoad, { once: true });
-        });
+          img.addEventListener("load", onLoad, { once: true })
+          img.addEventListener("error", onLoad, { once: true })
+        })
       }
 
-      this.resizeObserver.observe(this.root);
-      this.root.addEventListener("keydown", this.boundHandleKeyDown);
-      this.root.addEventListener("masonry:refresh", this.boundHandleRefresh);
+      this.resizeObserver.observe(this.root)
+      this.root.addEventListener("keydown", this.boundHandleKeyDown)
+      this.root.addEventListener("masonry:refresh", this.boundHandleRefresh)
     }
 
     /**
@@ -210,24 +209,24 @@ const minWidth =
      * Without `detail.items`, the order stays, and items that are no longer
      * in the document are dropped.
      *
-     * @param {Event} e - The refresh event, optionally with `detail.items`.
+     * @param {Event} event - The refresh event, optionally with `detail.items`.
      * @returns {void}
      */
-    private handleRefresh(e: Event): void {
-      const items = (e as CustomEvent<{ items?: HTMLElement[] } | null>).detail?.items;
+    private handleRefresh(event: Event): void {
+      const items = (event as CustomEvent<{ items?: HTMLElement[] } | null>).detail?.items
 
       if (items) {
         this.items.forEach((item) => {
           if (!items.includes(item)) {
-            item.remove();
+            item.remove()
           }
-        });
-        this.items = [...items];
+        })
+        this.items = [...items]
       } else {
-        this.items = this.items.filter((item) => item.isConnected);
+        this.items = this.items.filter((item) => item.isConnected)
       }
 
-      this.layout();
+      this.layout()
     }
 
     /**
@@ -241,25 +240,25 @@ const minWidth =
     private layout(): void {
       // Snapshot the width before touching the DOM, so the ResizeObserver skips
       // the notification caused by layout() changing the root's height.
-      this.lastWidth = this.getRootWidth();
+      this.lastWidth = this.getRootWidth()
 
       // Moving an element in the DOM removes its focus, so keep the focused element
       // and give the focus back after the items are in their new columns.
-      const focused = document.activeElement;
-      const focusedInside = focused instanceof HTMLElement && this.root.contains(focused);
+      const focused = document.activeElement
+      const focusedInside = focused instanceof HTMLElement && this.root.contains(focused)
 
       // The columns are empty while the items move, so keep the current height. Otherwise
       // the page gets shorter for a moment, and the browser loses the scroll position.
-      const minHeight = this.root.style.minHeight;
-      this.root.style.minHeight = `${this.root.offsetHeight}px`;
+      const minHeight = this.root.style.minHeight
+      this.root.style.minHeight = `${this.root.offsetHeight}px`
 
-      const columnCount = this.getColumnCount();
+      const columnCount = this.getColumnCount()
 
       // Pick up any items added to columns or the slot since the last layout.
       for (const col of this.columns) {
         for (const child of Array.from(col.children) as HTMLElement[]) {
           if (!this.items.includes(child)) {
-            this.items.push(child);
+            this.items.push(child)
           }
         }
       }
@@ -267,36 +266,36 @@ const minWidth =
       if (this.slot.parentNode) {
         for (const child of Array.from(this.slot.children) as HTMLElement[]) {
           if (!this.items.includes(child)) {
-            this.items.push(child);
+            this.items.push(child)
           }
         }
       }
 
-      this.columns.forEach((col, i) => {
-        col.style.display = i < columnCount ? "flex" : "none";
-      });
+      this.columns.forEach((column, index) => {
+        column.style.display = index < columnCount ? "flex" : "none"
+      })
 
-      const activeColumns = this.columns.slice(0, columnCount);
+      const activeColumns = this.columns.slice(0, columnCount)
 
       if (this.grid.dataset.sequential) {
-        this.placeInOrder(activeColumns);
+        this.placeInOrder(activeColumns)
       } else {
-        this.placeByHeight(activeColumns);
+        this.placeByHeight(activeColumns)
       }
 
       // Remove the slot container from the DOM so items exist exactly once —
       // no duplication for screen readers or keyboard tab order.
       if (this.slot.parentNode) {
-        this.slot.parentNode.removeChild(this.slot);
+        this.slot.parentNode.removeChild(this.slot)
       }
 
-      this.root.style.minHeight = minHeight;
+      this.root.style.minHeight = minHeight
 
       if (focusedInside && focused.isConnected && document.activeElement !== focused) {
-        focused.focus({ preventScroll: true });
+        focused.focus({ preventScroll: true })
       }
 
-      this.root.dataset.masonryReady = "true";
+      this.root.dataset.masonryReady = "true"
     }
 
     /**
@@ -308,22 +307,22 @@ const minWidth =
      * @returns {void}
      */
     private placeInOrder(activeColumns: HTMLElement[]): void {
-      const count = activeColumns.length;
+      const count = activeColumns.length
 
-      this.items.forEach((item, i) => {
-        const column = activeColumns[i % count];
-        const current = column.children[Math.floor(i / count)] ?? null;
+      this.items.forEach((item, index) => {
+        const column = activeColumns[index % count]
+        const current = column.children[Math.floor(index / count)] ?? null
 
         if (current !== item) {
-          column.insertBefore(item, current);
+          column.insertBefore(item, current)
         }
-      });
+      })
 
       // Anything that is still in a column after this is not an item.
       for (const col of this.columns) {
         for (const child of Array.from(col.children)) {
           if (!this.items.includes(child as HTMLElement)) {
-            child.remove();
+            child.remove()
           }
         }
       }
@@ -339,33 +338,33 @@ const minWidth =
     private placeByHeight(activeColumns: HTMLElement[]): void {
       for (const col of this.columns) {
         while (col.firstChild) {
-          col.firstChild.remove();
+          col.firstChild.remove()
         }
       }
 
       // Stage items in the slot for measurement. On first layout they are
       // already there. On subsequent layouts they are moved back from columns.
       if (!this.slot.parentNode) {
-        this.root.insertBefore(this.slot, this.grid);
+        this.root.insertBefore(this.slot, this.grid)
       }
 
       this.items.forEach((item) => {
-        this.slot.appendChild(item);
-      });
+        this.slot.appendChild(item)
+      })
 
-      const itemHeights = this.measureItems(activeColumns[0]);
-      const gap = parseFloat(getComputedStyle(activeColumns[0]).rowGap) || 0;
+      const itemHeights = this.measureItems(activeColumns[0])
+      const gap = parseFloat(getComputedStyle(activeColumns[0]).rowGap) || 0
 
       // Each column height also counts one gap for each item. All non-empty columns get
       // the same extra gap, so the order of the heights stays correct.
-      const heights = new Array(activeColumns.length).fill(0) as number[];
+      const heights = activeColumns.map(() => 0)
 
-      this.items.forEach((item, i) => {
-        const targetIndex = this.getShortestColumnIndex(heights);
+      this.items.forEach((item, index) => {
+        const targetIndex = this.getShortestColumnIndex(heights)
 
-        activeColumns[targetIndex].appendChild(item);
-        heights[targetIndex] += itemHeights[i] + gap;
-      });
+        activeColumns[targetIndex].appendChild(item)
+        heights[targetIndex] += itemHeights[index] + gap
+      })
     }
 
     /**
@@ -379,18 +378,18 @@ const minWidth =
      * @returns {number[]} The height of each item, margins included, in the order of the items.
      */
     private measureItems(column: HTMLElement): number[] {
-      this.slot.style.width = `${column.getBoundingClientRect().width}px`;
-      this.slot.style.display = "flex";
+      this.slot.style.width = `${column.getBoundingClientRect().width}px`
+      this.slot.style.display = "flex"
 
       const heights = this.items.map((item) => {
-        const style = getComputedStyle(item);
-        const margins = parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-        return item.getBoundingClientRect().height + (margins || 0);
-      });
+        const style = getComputedStyle(item)
+        const margins = parseFloat(style.marginTop) + parseFloat(style.marginBottom)
+        return item.getBoundingClientRect().height + (margins || 0)
+      })
 
-      this.slot.style.width = "";
-      this.slot.style.display = "";
-      return heights;
+      this.slot.style.width = ""
+      this.slot.style.display = ""
+      return heights
     }
 
     /**
@@ -403,8 +402,8 @@ const minWidth =
      * @returns {number}
      */
     private getShortestColumnIndex(heights: number[]): number {
-      const min = Math.min(...heights);
-      return heights.findIndex((height) => height - min <= HEIGHT_TOLERANCE);
+      const min = Math.min(...heights)
+      return heights.findIndex((height) => height - min <= HEIGHT_TOLERANCE)
     }
 
     /**
@@ -416,7 +415,7 @@ const minWidth =
      * @returns {number}
      */
     private getRootWidth(): number {
-      return this.root.offsetWidth;
+      return this.root.offsetWidth
     }
 
     /**
@@ -427,14 +426,14 @@ const minWidth =
      * @returns {number} The length in px, or 0 when the value is not valid.
      */
     private resolveLength(value: string): number {
-      if (!value) return 0;
-      const probe = document.createElement("div");
-      probe.style.cssText = "flex: none; visibility: hidden; height: 0;";
-      probe.style.width = value;
-      this.grid.appendChild(probe);
-      const px = parseFloat(getComputedStyle(probe).width) || 0;
-      probe.remove();
-      return px;
+      if (!value) return 0
+      const probe = document.createElement("div")
+      probe.style.cssText = "flex: none; visibility: hidden; height: 0;"
+      probe.style.width = value
+      this.grid.appendChild(probe)
+      const px = parseFloat(getComputedStyle(probe).width) || 0
+      probe.remove()
+      return px
     }
 
     /**
@@ -444,66 +443,63 @@ const minWidth =
      * @returns {number} The number of columns to display.
      */
     private getColumnCount(): number {
-      const gridData = this.grid.dataset;
-      const minWidth = gridData.minWidth;
-      const breakpointsRaw = gridData.breakpoints;
+      const gridData = this.grid.dataset
+      const minWidth = gridData.minWidth
+      const breakpointsRaw = gridData.breakpoints
 
       if (minWidth) {
         // Resolve to px so units like rem, em and % work, then count how many
         // columns of at least minPx fit in the content box, gaps included.
-        const minPx = this.resolveLength(minWidth);
+        const minPx = this.resolveLength(minWidth)
         const gapPx = this.resolveLength(
           getComputedStyle(this.root).getPropertyValue("--masonry-gap").trim()
-        );
+        )
         // A hidden grid has the width "auto". Count it as 0, so the grid gets one column.
-        const available = parseFloat(getComputedStyle(this.grid).width) || 0;
-        const autoCount = minPx > 0
-          ? Math.max(1, Math.floor((available + gapPx) / (minPx + gapPx)))
-          : 1;
-        const cap = gridData.columns !== undefined
-          ? parseInt(gridData.columns, DECIMAL)
-          : Infinity;
+        const available = parseFloat(getComputedStyle(this.grid).width) || 0
+        const autoCount =
+          minPx > 0 ? Math.max(1, Math.floor((available + gapPx) / (minPx + gapPx))) : 1
+        const cap = gridData.columns !== undefined ? parseInt(gridData.columns, DECIMAL) : Infinity
 
         if (!breakpointsRaw) {
-          return Math.min(autoCount, cap);
+          return Math.min(autoCount, cap)
         }
 
         // Breakpoints act as dynamic caps on the auto column count
-        const breakpoints: Record<string, number> = JSON.parse(breakpointsRaw);
-        const windowWidth = window.innerWidth;
+        const breakpoints: Record<string, number> = JSON.parse(breakpointsRaw)
+        const windowWidth = window.innerWidth
         const sorted = Object.entries(breakpoints)
-          .map(([key, val]) => ({ minWidth: parseInt(key, DECIMAL), columns: val }))
-          .sort((a, b) => b.minWidth - a.minWidth);
+          .map(([key, columns]) => ({ minWidth: parseInt(key, DECIMAL), columns }))
+          .toSorted((first, second) => second.minWidth - first.minWidth)
 
         for (const bp of sorted) {
           if (windowWidth >= bp.minWidth) {
-            return Math.max(1, Math.min(autoCount, bp.columns));
+            return Math.max(1, Math.min(autoCount, bp.columns))
           }
         }
 
-        return Math.max(1, Math.min(autoCount, cap));
+        return Math.max(1, Math.min(autoCount, cap))
       }
 
-      const base = parseInt(gridData.columns ?? "1", DECIMAL);
+      const base = parseInt(gridData.columns ?? "1", DECIMAL)
 
       if (!breakpointsRaw) {
-        return base;
+        return base
       }
 
-      const breakpoints: Record<string, number> = JSON.parse(breakpointsRaw);
-      const windowWidth = window.innerWidth;
+      const breakpoints: Record<string, number> = JSON.parse(breakpointsRaw)
+      const windowWidth = window.innerWidth
 
       const sorted = Object.entries(breakpoints)
-        .map(([key, val]) => ({ minWidth: parseInt(key, DECIMAL), columns: val }))
-        .sort((a, b) => b.minWidth - a.minWidth);
+        .map(([key, columns]) => ({ minWidth: parseInt(key, DECIMAL), columns }))
+        .toSorted((first, second) => second.minWidth - first.minWidth)
 
       for (const bp of sorted) {
         if (windowWidth >= bp.minWidth) {
-          return bp.columns;
+          return bp.columns
         }
       }
 
-      return base;
+      return base
     }
 
     /**
@@ -512,7 +508,7 @@ const minWidth =
      * @returns {HTMLElement[]}
      */
     private getActiveColumns(): HTMLElement[] {
-      return this.columns.filter((col) => col.style.display !== "none");
+      return this.columns.filter((col) => col.style.display !== "none")
     }
 
     /**
@@ -523,7 +519,7 @@ const minWidth =
      * @returns {HTMLElement | null}
      */
     private getItemColumn(item: HTMLElement): HTMLElement | null {
-      return (item.closest("[data-masonry-column]") as HTMLElement) ?? null;
+      return (item.closest("[data-masonry-column]") as HTMLElement) ?? null
     }
 
     /**
@@ -535,66 +531,66 @@ const minWidth =
      * - Keys in a form field, and keys that an item already handled with
      *   preventDefault(), are not used.
      *
-     * @param {KeyboardEvent} e
+     * @param {KeyboardEvent} event
      * @returns {void}
      */
-    private handleKeyDown(e: KeyboardEvent): void {
-      const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+    private handleKeyDown(event: KeyboardEvent): void {
+      const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
 
-      if (e.defaultPrevented || !arrows.includes(e.key)) {
-        return;
+      if (event.defaultPrevented || !arrows.includes(event.key)) {
+        return
       }
 
-      const focused = document.activeElement as HTMLElement;
+      const focused = document.activeElement as HTMLElement
 
       if (!focused || focused.matches(FIELD_SELECTOR)) {
-        return;
+        return
       }
 
       // The focused element may be a child inside an item (e.g. a link inside
       // a card), so walk up to the direct column child.
-      const currentItem = focused.closest<HTMLElement>("[data-masonry-column] > *");
+      const currentItem = focused.closest<HTMLElement>("[data-masonry-column] > *")
 
       if (!currentItem) {
-        return;
+        return
       }
 
-      e.preventDefault();
+      event.preventDefault()
 
-      const currentColumn = this.getItemColumn(currentItem);
+      const currentColumn = this.getItemColumn(currentItem)
 
       if (!currentColumn) {
-        return;
+        return
       }
 
-      const activeColumns = this.getActiveColumns();
-      const columnIndex = activeColumns.indexOf(currentColumn);
-      const itemsInColumn = Array.from(currentColumn.children) as HTMLElement[];
-      const itemIndex = itemsInColumn.indexOf(currentItem);
+      const activeColumns = this.getActiveColumns()
+      const columnIndex = activeColumns.indexOf(currentColumn)
+      const itemsInColumn = Array.from(currentColumn.children) as HTMLElement[]
+      const itemIndex = itemsInColumn.indexOf(currentItem)
 
-      let target: HTMLElement | null = null;
+      let target: HTMLElement | null = null
 
-      if (e.key === "ArrowUp") {
-        target = itemsInColumn[itemIndex - 1] ?? null;
-      } else if (e.key === "ArrowDown") {
-        target = itemsInColumn[itemIndex + 1] ?? null;
-      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        const direction = e.key === "ArrowRight" ? 1 : -1;
-        const targetColumnIndex = columnIndex + direction;
+      if (event.key === "ArrowUp") {
+        target = itemsInColumn[itemIndex - 1] ?? null
+      } else if (event.key === "ArrowDown") {
+        target = itemsInColumn[itemIndex + 1] ?? null
+      } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        const direction = event.key === "ArrowRight" ? 1 : -1
+        const targetColumnIndex = columnIndex + direction
 
         if (targetColumnIndex < 0 || targetColumnIndex >= activeColumns.length) {
-          return;
+          return
         }
 
-        const targetColumn = activeColumns[targetColumnIndex];
-        const targetItems = Array.from(targetColumn.children) as HTMLElement[];
-        const currentRect = currentItem.getBoundingClientRect();
+        const targetColumn = activeColumns[targetColumnIndex]
+        const targetItems = Array.from(targetColumn.children) as HTMLElement[]
+        const currentRect = currentItem.getBoundingClientRect()
 
-        target = this.findItemAtY(targetItems, currentRect.top);
+        target = this.findItemAtY(targetItems, currentRect.top)
       }
 
       if (target) {
-        this.focusItem(target);
+        this.focusItem(target)
       }
     }
 
@@ -607,28 +603,25 @@ const minWidth =
      * @returns {HTMLElement}
      */
     private findItemAtY(items: HTMLElement[], y: number): HTMLElement {
-      let best: HTMLElement = items[0];
-      let bestDistance = Infinity;
+      let best: HTMLElement = items[0]
+      let bestDistance = Infinity
 
       for (const item of items) {
-        const rect = item.getBoundingClientRect();
+        const rect = item.getBoundingClientRect()
 
         if (y >= rect.top && y <= rect.bottom) {
-          return item;
+          return item
         }
 
-        const distance = Math.min(
-          Math.abs(y - rect.top),
-          Math.abs(y - rect.bottom)
-        );
+        const distance = Math.min(Math.abs(y - rect.top), Math.abs(y - rect.bottom))
 
         if (distance < bestDistance) {
-          bestDistance = distance;
-          best = item;
+          bestDistance = distance
+          best = item
         }
       }
 
-      return best;
+      return best
     }
 
     /**
@@ -643,12 +636,12 @@ const minWidth =
       const focusable =
         item.matches(FOCUSABLE_SELECTOR) || item.hasAttribute("tabindex")
           ? item
-          : item.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+          : item.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
 
       if (focusable) {
-        focusable.focus();
+        focusable.focus()
       } else {
-        item.focus();
+        item.focus()
       }
     }
 
@@ -660,12 +653,12 @@ const minWidth =
      * @returns {void}
      */
     private requestResizeLayout(): void {
-      cancelAnimationFrame(this.resizeFrame);
+      cancelAnimationFrame(this.resizeFrame)
       this.resizeFrame = requestAnimationFrame(() => {
         if (this.getRootWidth() !== this.lastWidth) {
-          this.layout();
+          this.layout()
         }
-      });
+      })
     }
 
     /**
@@ -674,12 +667,14 @@ const minWidth =
      * @returns {void}
      */
     public destroy(): void {
-      this.resizeObserver.disconnect();
-      cancelAnimationFrame(this.resizeFrame);
-      this.root.removeEventListener("keydown", this.boundHandleKeyDown);
-      this.root.removeEventListener("masonry:refresh", this.boundHandleRefresh);
+      this.resizeObserver.disconnect()
+      cancelAnimationFrame(this.resizeFrame)
+      this.root.removeEventListener("keydown", this.boundHandleKeyDown)
+      this.root.removeEventListener("masonry:refresh", this.boundHandleRefresh)
     }
   }
+
+  const instances = new WeakMap<HTMLElement, MasonryInstance>()
 
   /**
    * Initialises any uninitialised masonry roots found in the document.
@@ -689,13 +684,12 @@ const minWidth =
    */
   function initAll(): void {
     document.querySelectorAll<HTMLElement>("[data-masonry]").forEach((root) => {
-      if (!root.dataset.masonryReady && !root.dataset.masonryInit) {
-        root.dataset.masonryInit = "true";
-        new MasonryInstance(root);
+      if (!root.dataset.masonryReady && !instances.has(root)) {
+        instances.set(root, new MasonryInstance(root))
       }
-    });
+    })
   }
 
-  document.addEventListener("DOMContentLoaded", initAll);
-  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("DOMContentLoaded", initAll)
+  document.addEventListener("astro:page-load", initAll)
 </script>
