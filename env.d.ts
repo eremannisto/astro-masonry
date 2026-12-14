@@ -1,2 +1,7 @@
 /// <reference types="astro/client" />
-/// <reference path="./src/types.ts" />
+
+declare module "*.astro" {
+  export type Props = Record<string, unknown>
+  const Component: (props: Props) => unknown
+  export default Component
+}

@@ -21,7 +21,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install
-      - run: pnpm check
+      - run: pnpm lint
       - run: pnpm build
 
   test-e2e:

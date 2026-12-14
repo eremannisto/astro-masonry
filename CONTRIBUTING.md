@@ -11,9 +11,9 @@ pnpm exec playwright install # Install Playwright browsers
 
 ```bash
 pnpm run build  # Build the package
-pnpm run lint   # Lint code
-pnpm run check  # Check code
-pnpm run format # Format code
+pnpm run format # Format the code
+pnpm run lint   # Check the format, the lint rules and the types
+pnpm run check  # Fix the format and the lint problems that have a safe fix
 ```
 
 ## Testing

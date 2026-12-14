@@ -40,23 +40,24 @@
     "src/components"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsdown",
     "prepublishOnly": "pnpm build",
-    "lint": "biome lint --write .",
-    "format": "biome format --write .",
-    "check": "biome check .",
+    "format": "vp fmt",
+    "lint": "vp check",
+    "check": "vp check --fix",
     "test": "playwright test"
   },
   "peerDependencies": {
     "astro": ">=3.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.3",
+    "@astrojs/compiler-rs": "^0.5.2",
     "@playwright/test": "^1.64.1",
     "@types/node": "^22.20.5",
     "astro": "^7.4.2",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3"
+    "tsdown": "^0.23.10",
+    "typescript": "^5.9.3",
+    "vite-plus": "^1.9.0"
   },
   "packageManager": "pnpm@11.0.9+sha512.34ce82e6780233cf9cad8685029a8f81d2e06196c5a9bad98879f7424940c6817c4e4524fb7d38b8553ceed48b9758b8ebaf1abd3600c232c4c8cf7366086f38"
 }
