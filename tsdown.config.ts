@@ -12,4 +12,6 @@ export default defineConfig({
   deps: {
     neverBundle: ["astro"],
   },
+  publint: { level: "suggestion" },
+  attw: { profile: "esm-only", level: "error", ignoreRules: ["internal-resolution-error"] },
 })

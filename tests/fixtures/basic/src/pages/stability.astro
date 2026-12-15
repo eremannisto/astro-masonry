@@ -7,7 +7,7 @@ import Layout from "../components/Layout.astro"
 const items = Array.from({ length: 9 }, (_, index) => index + 1)
 ---
 
-<Layout title="Stability — equal heights, padded root">
+<Layout title="Stability: equal heights, padded root">
   <h1>Stability</h1>
   <Masonry columns={3} gap="1rem" class="padded" aria-label="Stability masonry grid">
     {items.map((id) => (

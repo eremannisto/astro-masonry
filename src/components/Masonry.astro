@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types"
 
-/** Maps minimum viewport width in px to column count. E.g. `{ 768: 2, 1024: 3 }` */
+/** Maps a minimum viewport width in px to a column count, for example `{ 768: 2, 1024: 3 }`. */
 type Breakpoints = Record<number, number>
 
 interface Props {
@@ -26,15 +26,13 @@ const {
   class: className,
 } = Astro.props
 
-// When autoColumns is set, columns is an optional cap (default: uncapped).
-// When autoColumns is not set, columns is the fixed count (default: 1).
-// For pre-rendering we need a concrete number, so uncapped autoColumns uses 12.
-const preRenderBase = autoColumns ? (columns ?? 12) : (columns ?? 1)
+// With autoColumns, columns is an optional maximum. Without it, columns is the fixed count.
+// The server must render a known number of columns, so autoColumns without a maximum gets 12.
+const renderedColumns = autoColumns ? (columns ?? 12) : (columns ?? 1)
 const maxColumns = breakpoints
-  ? Math.max(preRenderBase, ...(Object.values(breakpoints) as number[]))
-  : preRenderBase
+  ? Math.max(renderedColumns, ...Object.values(breakpoints))
+  : renderedColumns
 
-// Normalise gap and autoColumns to CSS strings
 const gap = typeof rawGap === "number" ? `${rawGap}px` : rawGap
 const minWidth =
   autoColumns !== undefined
@@ -52,19 +50,14 @@ const minWidth =
   style={`--masonry-gap: ${gap};`}
 >
   {/*
-    [data-masonry-slot] Holds slotted items before JS runs.
-    It renders as a single stacked column — a reasonable no-JS fallback.
-    Once JS has distributed items into columns it is removed from the DOM
-    entirely, so there is no duplication for screen readers or keyboard users.
+    Without JavaScript, the slot shows the items in one column. The script removes the
+    slot after the first layout, so screen readers and the tab order get each item once.
   */}
   <div data-masonry-slot>
     <slot />
   </div>
 
-  {/*
-    [data-masonry-grid] Holds the visible columns after JS runs.
-    Hidden until layout completes to prevent a flash of empty columns.
-  */}
+  {/* The grid stays hidden until the first layout, so the page never shows empty columns. */}
   <div
     data-masonry-grid
     data-columns={columns ?? undefined}
@@ -96,11 +89,7 @@ const minWidth =
     align-items: flex-start;
   }
 
-  /*
-    Once JS has run and set [data-masonry-ready], swap slot out and grid in.
-    The slot node is removed from the DOM entirely by the script, but
-    display: none here acts as a safe fallback in case of a race.
-  */
+  /* A new layout puts the items back into the slot to measure them. The slot must stay hidden. */
   [data-masonry][data-masonry-ready] [data-masonry-slot] {
     display: none;
   }
@@ -119,16 +108,14 @@ const minWidth =
 </style>
 
 <script>
-  /** Selector for the first focusable descendant within a masonry item. */
   const FOCUSABLE_SELECTOR = 'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
-  /** Selector for fields that use the arrow keys to move the text cursor or change the value. */
+  /** Fields that use the arrow keys to move the text cursor or to change the value. */
   const FIELD_SELECTOR = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])'
 
-  /** Radix for parsing integer data attributes. */
   const DECIMAL = 10
 
-  /** Max column height difference in px that counts as equal. */
+  /** The maximum difference in px between two column heights that counts as equal. */
   const HEIGHT_TOLERANCE = 1
 
   class MasonryInstance {
@@ -142,11 +129,9 @@ const minWidth =
     private lastWidth: number
     /** The animation frame of the next layout after a resize. */
     private resizeFrame: number
-    private boundHandleKeyDown: (event: KeyboardEvent) => void
-    private boundHandleRefresh: (event: Event) => void
 
     /**
-     * @param {HTMLElement} root - The masonry root element for this instance.
+     * @param root - The `[data-masonry]` element of this grid.
      */
     constructor(root: HTMLElement) {
       this.root = root
@@ -156,12 +141,9 @@ const minWidth =
       this.items = Array.from(this.slot.children) as HTMLElement[]
       this.lastWidth = -1
       this.resizeFrame = 0
-      this.boundHandleKeyDown = this.handleKeyDown.bind(this)
-      this.boundHandleRefresh = this.handleRefresh.bind(this)
 
-      // Only a new width needs a new layout. Height-only changes (DevTools edits,
-      // content reflow, layout() itself moving items) keep the columns as they are, so
-      // editing a value in the inspector does not make the items jump.
+      // Only a new width needs a new layout. A change of height only, for example an edit in
+      // DevTools or a layout that moves the items, keeps the columns, so the items do not jump.
       this.resizeObserver = new ResizeObserver(() => {
         this.requestResizeLayout()
       })
@@ -170,14 +152,13 @@ const minWidth =
     }
 
     /**
-     * Attaches observers and defers the first layout until all images within
-     * the slot have finished loading, so that height measurements are accurate.
-     *
-     * @returns {void}
+     * Starts the observers and the event listeners. The first callback of the ResizeObserver
+     * lays out the grid in the next frame. When the images in the slot load, the grid lays
+     * out again, because the layout needs their real heights.
      */
     private init(): void {
       const images = this.slot.querySelectorAll<HTMLImageElement>("img")
-      const pending = Array.from(images).filter((img) => !img.complete)
+      const pending = Array.from(images).filter((image) => !image.complete)
 
       if (pending.length === 0) {
         this.layout()
@@ -192,15 +173,15 @@ const minWidth =
           }
         }
 
-        pending.forEach((img) => {
-          img.addEventListener("load", onLoad, { once: true })
-          img.addEventListener("error", onLoad, { once: true })
+        pending.forEach((image) => {
+          image.addEventListener("load", onLoad, { once: true })
+          image.addEventListener("error", onLoad, { once: true })
         })
       }
 
       this.resizeObserver.observe(this.root)
-      this.root.addEventListener("keydown", this.boundHandleKeyDown)
-      this.root.addEventListener("masonry:refresh", this.boundHandleRefresh)
+      this.root.addEventListener("keydown", (event) => this.handleKeyDown(event))
+      this.root.addEventListener("masonry:refresh", (event) => this.handleRefresh(event))
     }
 
     /**
@@ -209,11 +190,12 @@ const minWidth =
      * Without `detail.items`, the order stays, and items that are no longer
      * in the document are dropped.
      *
-     * @param {Event} event - The refresh event, optionally with `detail.items`.
-     * @returns {void}
+     * @param event - The refresh event, with an optional `detail.items`.
      */
     private handleRefresh(event: Event): void {
-      const items = (event as CustomEvent<{ items?: HTMLElement[] } | null>).detail?.items
+      const detail: { items?: HTMLElement[] } | null | undefined =
+        event instanceof CustomEvent ? event.detail : undefined
+      const items = detail?.items
 
       if (items) {
         this.items.forEach((item) => {
@@ -230,33 +212,27 @@ const minWidth =
     }
 
     /**
-     * Moves items from the slot into columns using a shortest-column algorithm,
-     * then removes the slot node from the DOM so items exist exactly once.
-     * On subsequent layouts (resize), items are staged back into the slot
-     * temporarily for measurement before being redistributed.
-     *
-     * @returns {void}
+     * Puts the items into the columns and removes the slot, so each item is in the
+     * document once. Items that a script added to a column or to the slot join the grid.
      */
     private layout(): void {
-      // Snapshot the width before touching the DOM, so the ResizeObserver skips
-      // the notification caused by layout() changing the root's height.
+      // Keep the width before the DOM changes. The ResizeObserver then ignores the change of
+      // height that this layout causes.
       this.lastWidth = this.getRootWidth()
 
-      // Moving an element in the DOM removes its focus, so keep the focused element
-      // and give the focus back after the items are in their new columns.
+      // A move in the DOM removes the focus, so give it back after the items move.
       const focused = document.activeElement
       const focusedInside = focused instanceof HTMLElement && this.root.contains(focused)
 
-      // The columns are empty while the items move, so keep the current height. Otherwise
-      // the page gets shorter for a moment, and the browser loses the scroll position.
+      // The columns are empty while the items move. Without a fixed height, the page gets
+      // shorter for a moment, and the browser loses the scroll position.
       const minHeight = this.root.style.minHeight
       this.root.style.minHeight = `${this.root.offsetHeight}px`
 
       const columnCount = this.getColumnCount()
 
-      // Pick up any items added to columns or the slot since the last layout.
-      for (const col of this.columns) {
-        for (const child of Array.from(col.children) as HTMLElement[]) {
+      for (const column of this.columns) {
+        for (const child of Array.from(column.children) as HTMLElement[]) {
           if (!this.items.includes(child)) {
             this.items.push(child)
           }
@@ -283,8 +259,6 @@ const minWidth =
         this.placeByHeight(activeColumns)
       }
 
-      // Remove the slot container from the DOM so items exist exactly once —
-      // no duplication for screen readers or keyboard tab order.
       if (this.slot.parentNode) {
         this.slot.parentNode.removeChild(this.slot)
       }
@@ -303,8 +277,7 @@ const minWidth =
      * its place stays there, because a move in the DOM removes the focus and
      * restarts animations. No measurement is necessary in this mode.
      *
-     * @param {HTMLElement[]} activeColumns - The visible columns.
-     * @returns {void}
+     * @param activeColumns - The visible columns.
      */
     private placeInOrder(activeColumns: HTMLElement[]): void {
       const count = activeColumns.length
@@ -318,9 +291,9 @@ const minWidth =
         }
       })
 
-      // Anything that is still in a column after this is not an item.
-      for (const col of this.columns) {
-        for (const child of Array.from(col.children)) {
+      // An element that is still in a column after this is not an item.
+      for (const column of this.columns) {
+        for (const child of Array.from(column.children)) {
           if (!this.items.includes(child as HTMLElement)) {
             child.remove()
           }
@@ -329,21 +302,18 @@ const minWidth =
     }
 
     /**
-     * Puts each item into the shortest column. The items are first staged in the
+     * Puts each item into the shortest column. The items first go back into the
      * slot, so that their heights can be measured at the width of one column.
      *
-     * @param {HTMLElement[]} activeColumns - The visible columns.
-     * @returns {void}
+     * @param activeColumns - The visible columns.
      */
     private placeByHeight(activeColumns: HTMLElement[]): void {
-      for (const col of this.columns) {
-        while (col.firstChild) {
-          col.firstChild.remove()
+      for (const column of this.columns) {
+        while (column.firstChild) {
+          column.firstChild.remove()
         }
       }
 
-      // Stage items in the slot for measurement. On first layout they are
-      // already there. On subsequent layouts they are moved back from columns.
       if (!this.slot.parentNode) {
         this.root.insertBefore(this.slot, this.grid)
       }
@@ -355,7 +325,7 @@ const minWidth =
       const itemHeights = this.measureItems(activeColumns[0])
       const gap = parseFloat(getComputedStyle(activeColumns[0]).rowGap) || 0
 
-      // Each column height also counts one gap for each item. All non-empty columns get
+      // Each column height also counts one gap for each item. All columns with items get
       // the same extra gap, so the order of the heights stays correct.
       const heights = activeColumns.map(() => 0)
 
@@ -374,8 +344,8 @@ const minWidth =
      * visible only during the measurement: the CSS hides it after the first layout,
      * and the browser does not paint between these steps.
      *
-     * @param {HTMLElement} column - An active column, to read the column width from.
-     * @returns {number[]} The height of each item, margins included, in the order of the items.
+     * @param column - An active column, to read the column width from.
+     * @returns The height of each item, margins included, in the order of the items.
      */
     private measureItems(column: HTMLElement): number[] {
       this.slot.style.width = `${column.getBoundingClientRect().width}px`
@@ -395,35 +365,32 @@ const minWidth =
     /**
      * Returns the index of the leftmost column whose height is within
      * HEIGHT_TOLERANCE of the shortest column. Without the tolerance,
-     * sub-pixel rounding decides ties between equal-height items, so items
-     * swap columns on almost every 1px change in container width.
+     * sub-pixel rounding decides ties between items of equal height, so items
+     * change columns on almost every 1px change of the container width.
      *
-     * @param {number[]} heights - Current height of each active column.
-     * @returns {number}
+     * @param heights - The current height of each active column.
      */
     private getShortestColumnIndex(heights: number[]): number {
-      const min = Math.min(...heights)
-      return heights.findIndex((height) => height - min <= HEIGHT_TOLERANCE)
+      const shortest = Math.min(...heights)
+      return heights.findIndex((height) => height - shortest <= HEIGHT_TOLERANCE)
     }
 
     /**
      * Returns the rounded border-box width of the root. The ResizeObserver and layout()
      * use this one function, so they always compare the same box and rounding. With
-     * the content box, padding or a border on the root would make a height change
-     * look like a width change.
-     *
-     * @returns {number}
+     * the content box, padding or a border on the root would make a change of height
+     * look like a change of width.
      */
     private getRootWidth(): number {
       return this.root.offsetWidth
     }
 
     /**
-     * Converts a CSS length (px, rem, em, %, calc(), ...) to px. A temporary
-     * probe inside the grid resolves % against the same width as the columns.
+     * Converts a CSS length (px, rem, em, %, calc() and more) to px. A temporary
+     * probe in the grid resolves % against the same width as the columns.
      *
-     * @param {string} value - Any CSS length.
-     * @returns {number} The length in px, or 0 when the value is not valid.
+     * @param value - A CSS length.
+     * @returns The length in px, or 0 when the value is not valid.
      */
     private resolveLength(value: string): number {
       if (!value) return 0
@@ -431,108 +398,76 @@ const minWidth =
       probe.style.cssText = "flex: none; visibility: hidden; height: 0;"
       probe.style.width = value
       this.grid.appendChild(probe)
-      const px = parseFloat(getComputedStyle(probe).width) || 0
+      const width = parseFloat(getComputedStyle(probe).width) || 0
       probe.remove()
-      return px
+      return width
     }
 
     /**
-     * Resolves the current column count from either `autoColumns` or
-     * `breakpoints` data attributes, falling back to the base `columns` value.
-     *
-     * @returns {number} The number of columns to display.
+     * Returns the number of columns to show, from `autoColumns`, `breakpoints` and `columns`.
      */
     private getColumnCount(): number {
       const gridData = this.grid.dataset
       const minWidth = gridData.minWidth
-      const breakpointsRaw = gridData.breakpoints
 
       if (minWidth) {
-        // Resolve to px so units like rem, em and % work, then count how many
-        // columns of at least minPx fit in the content box, gaps included.
-        const minPx = this.resolveLength(minWidth)
-        const gapPx = this.resolveLength(
+        // Count how many columns of at least the minimum width fit in the content box, gaps
+        // included. The lengths resolve to px first, so units such as rem, em and % work.
+        const minimumWidth = this.resolveLength(minWidth)
+        const gapWidth = this.resolveLength(
           getComputedStyle(this.root).getPropertyValue("--masonry-gap").trim()
         )
         // A hidden grid has the width "auto". Count it as 0, so the grid gets one column.
         const available = parseFloat(getComputedStyle(this.grid).width) || 0
         const autoCount =
-          minPx > 0 ? Math.max(1, Math.floor((available + gapPx) / (minPx + gapPx))) : 1
-        const cap = gridData.columns !== undefined ? parseInt(gridData.columns, DECIMAL) : Infinity
+          minimumWidth > 0
+            ? Math.max(1, Math.floor((available + gapWidth) / (minimumWidth + gapWidth)))
+            : 1
+        const maximum =
+          gridData.columns !== undefined ? parseInt(gridData.columns, DECIMAL) : Infinity
 
-        if (!breakpointsRaw) {
-          return Math.min(autoCount, cap)
+        if (!gridData.breakpoints) {
+          return Math.min(autoCount, maximum)
         }
 
-        // Breakpoints act as dynamic caps on the auto column count
-        const breakpoints: Record<string, number> = JSON.parse(breakpointsRaw)
-        const windowWidth = window.innerWidth
-        const sorted = Object.entries(breakpoints)
-          .map(([key, columns]) => ({ minWidth: parseInt(key, DECIMAL), columns }))
-          .toSorted((first, second) => second.minWidth - first.minWidth)
-
-        for (const bp of sorted) {
-          if (windowWidth >= bp.minWidth) {
-            return Math.max(1, Math.min(autoCount, bp.columns))
-          }
-        }
-
-        return Math.max(1, Math.min(autoCount, cap))
+        return Math.max(1, Math.min(autoCount, this.getBreakpointColumns() ?? maximum))
       }
 
-      const base = parseInt(gridData.columns ?? "1", DECIMAL)
+      return this.getBreakpointColumns() ?? parseInt(gridData.columns ?? "1", DECIMAL)
+    }
 
-      if (!breakpointsRaw) {
-        return base
+    /**
+     * Returns the column count of the widest breakpoint that the window width reaches.
+     *
+     * @returns The column count, or undefined when there are no breakpoints or none match.
+     */
+    private getBreakpointColumns(): number | undefined {
+      const breakpointsData = this.grid.dataset.breakpoints
+
+      if (!breakpointsData) {
+        return undefined
       }
 
-      const breakpoints: Record<string, number> = JSON.parse(breakpointsRaw)
+      const breakpoints: Record<string, number> = JSON.parse(breakpointsData)
       const windowWidth = window.innerWidth
 
-      const sorted = Object.entries(breakpoints)
+      return Object.entries(breakpoints)
         .map(([key, columns]) => ({ minWidth: parseInt(key, DECIMAL), columns }))
-        .toSorted((first, second) => second.minWidth - first.minWidth)
-
-      for (const bp of sorted) {
-        if (windowWidth >= bp.minWidth) {
-          return bp.columns
-        }
-      }
-
-      return base
+        .sort((first, second) => second.minWidth - first.minWidth)
+        .find((breakpoint) => windowWidth >= breakpoint.minWidth)?.columns
     }
 
-    /**
-     * Returns all columns that are currently visible.
-     *
-     * @returns {HTMLElement[]}
-     */
     private getActiveColumns(): HTMLElement[] {
-      return this.columns.filter((col) => col.style.display !== "none")
+      return this.columns.filter((column) => column.style.display !== "none")
     }
 
     /**
-     * Returns the column element that directly contains the given item,
-     * or null if the item is not inside a column.
+     * Moves the focus with the arrow keys. ArrowUp and ArrowDown move in the column.
+     * ArrowLeft and ArrowRight move to the item in the next column at the same height
+     * as the top edge of the current item. The grid ignores keys in a form field, and
+     * keys that an item already handled with preventDefault().
      *
-     * @param {HTMLElement} item
-     * @returns {HTMLElement | null}
-     */
-    private getItemColumn(item: HTMLElement): HTMLElement | null {
-      return (item.closest("[data-masonry-column]") as HTMLElement) ?? null
-    }
-
-    /**
-     * Handles arrow key navigation across the masonry grid.
-     *
-     * - ArrowUp / ArrowDown move within the current column.
-     * - ArrowLeft / ArrowRight move to the adjacent column, targeting the item
-     *   that occupies the same vertical position as the current item's top edge.
-     * - Keys in a form field, and keys that an item already handled with
-     *   preventDefault(), are not used.
-     *
-     * @param {KeyboardEvent} event
-     * @returns {void}
+     * @param event - The keydown event.
      */
     private handleKeyDown(event: KeyboardEvent): void {
       const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
@@ -541,14 +476,13 @@ const minWidth =
         return
       }
 
-      const focused = document.activeElement as HTMLElement
+      const focused = document.activeElement
 
       if (!focused || focused.matches(FIELD_SELECTOR)) {
         return
       }
 
-      // The focused element may be a child inside an item (e.g. a link inside
-      // a card), so walk up to the direct column child.
+      // The focus can be on an element in an item, for example a link in a card.
       const currentItem = focused.closest<HTMLElement>("[data-masonry-column] > *")
 
       if (!currentItem) {
@@ -557,7 +491,7 @@ const minWidth =
 
       event.preventDefault()
 
-      const currentColumn = this.getItemColumn(currentItem)
+      const currentColumn = currentItem.closest<HTMLElement>("[data-masonry-column]")
 
       if (!currentColumn) {
         return
@@ -595,12 +529,11 @@ const minWidth =
     }
 
     /**
-     * Finds the item in a list whose bounding box contains the given y coordinate.
-     * If no item contains y exactly, returns the item whose nearest edge is closest.
+     * Returns the item whose box contains the y coordinate. When no box contains it,
+     * returns the item with the nearest edge.
      *
-     * @param {HTMLElement[]} items - Candidate items to search within.
-     * @param {number} y - The vertical coordinate to match, in viewport pixels.
-     * @returns {HTMLElement}
+     * @param items - The items to search.
+     * @param y - The vertical coordinate in viewport px.
      */
     private findItemAtY(items: HTMLElement[], y: number): HTMLElement {
       let best: HTMLElement = items[0]
@@ -625,12 +558,11 @@ const minWidth =
     }
 
     /**
-     * Moves focus to an item. A focusable item gets the focus itself, also an item
+     * Moves the focus to an item. A focusable item gets the focus itself, also an item
      * with a negative tabindex that only the arrow keys can reach. Otherwise the
-     * first focusable descendant (link, button, etc.) gets the focus.
+     * first focusable descendant, for example a link or a button, gets the focus.
      *
-     * @param {HTMLElement} item
-     * @returns {void}
+     * @param item - The item to focus.
      */
     private focusItem(item: HTMLElement): void {
       const focusable =
@@ -646,41 +578,26 @@ const minWidth =
     }
 
     /**
-     * Lays out the grid in the next animation frame, if its width changed. A layout inside the
+     * Lays out the grid in the next animation frame, if it is in the document and its width
+     * changed. A grid leaves the document, for example, after a view transition. A layout in the
      * ResizeObserver callback changes the size of the observed root, and the browser then
      * reports a "ResizeObserver loop" error.
-     *
-     * @returns {void}
      */
     private requestResizeLayout(): void {
       cancelAnimationFrame(this.resizeFrame)
       this.resizeFrame = requestAnimationFrame(() => {
-        if (this.getRootWidth() !== this.lastWidth) {
+        if (this.root.isConnected && this.getRootWidth() !== this.lastWidth) {
           this.layout()
         }
       })
-    }
-
-    /**
-     * Tears down observers attached by this instance.
-     *
-     * @returns {void}
-     */
-    public destroy(): void {
-      this.resizeObserver.disconnect()
-      cancelAnimationFrame(this.resizeFrame)
-      this.root.removeEventListener("keydown", this.boundHandleKeyDown)
-      this.root.removeEventListener("masonry:refresh", this.boundHandleRefresh)
     }
   }
 
   const instances = new WeakMap<HTMLElement, MasonryInstance>()
 
   /**
-   * Initialises any uninitialised masonry roots found in the document.
-   * Safe to call multiple times — already-initialised roots are skipped.
-   *
-   * @returns {void}
+   * Starts each grid in the document that has no instance yet. A second call does
+   * nothing for a grid that already started.
    */
   function initAll(): void {
     document.querySelectorAll<HTMLElement>("[data-masonry]").forEach((root) => {

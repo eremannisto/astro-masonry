@@ -24,4 +24,5 @@ pnpm-debug.log*
 dist/
 
 # Test results
-tests/e2e/results/
+tests/results/
+playwright-report/

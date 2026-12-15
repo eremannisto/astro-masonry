@@ -29,7 +29,7 @@ const images = [img1, img2, img3, img4, img5, img6, img7, img8]
       />
     ))}
 
-    <!-- Broken image — error must not block layout from completing -->
+    <!-- A broken image. Its error must not stop the layout. -->
     <Card color="red" height={260} testId="item-img-broken" image>
       <img src="/missing.png" alt="Missing" data-testid="img-broken" />
     </Card>

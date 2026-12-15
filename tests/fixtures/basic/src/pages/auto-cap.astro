@@ -4,8 +4,7 @@ import Card from "../components/Card.astro"
 import Circle from "../components/Circle.astro"
 import Layout from "../components/Layout.astro"
 
-// autoColumns=200, columns=3 (cap).
-// At 900px the container fits floor(≈880/200)=4, but cap=3 → shows 3.
+// autoColumns=200 and a maximum of 3 columns. At 900px, 4 columns fit, but the grid shows 3.
 const items = [
   { id: 1, height: 200 },
   { id: 2, height: 100 },
@@ -22,7 +21,7 @@ const items = [
 ]
 ---
 
-<Layout title="Auto-cap — fluid columns with maximum">
+<Layout title="Auto columns with a maximum">
   <h1>Auto columns capped at 3</h1>
   <Masonry autoColumns={200} columns={3} gap="1rem" aria-label="Capped fluid masonry grid">
     {items.map((item) => (

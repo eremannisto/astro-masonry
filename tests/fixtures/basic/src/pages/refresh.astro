@@ -2,12 +2,12 @@
 import { Masonry } from "@mannisto/astro-masonry/components"
 import Layout from "../components/Layout.astro"
 
-// sequential=true with 2 columns:
-//   Col 0: items 1 (tabindex -1), 3
-//   Col 1: items 2, 4
+// sequential with 2 columns:
+//   Column 1: items 1 (tabindex -1), 3
+//   Column 2: items 2, 4
 ---
 
-<Layout title="Refresh — remove and reorder items">
+<Layout title="Refresh: remove and reorder items">
   <h1>Refresh</h1>
   <Masonry columns={2} sequential gap="1rem" aria-label="Refresh masonry grid">
     <div class="item" data-testid="item-1" tabindex="-1">

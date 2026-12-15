@@ -4,10 +4,10 @@ import Card from "../components/Card.astro"
 import Circle from "../components/Circle.astro"
 import Layout from "../components/Layout.astro"
 
-// Items 1–8 heights are fixed — the shortest-column test relies on their layout:
-// Col 0: items 1 (200), 6 (200)          → total 400
-// Col 1: items 2 (100), 4 (250), 8 (100) → total 450
-// Col 2: items 3 (150), 5 (100), 7 (150) → total 400
+// The shortest-column tests use the fixed heights of items 1 to 8:
+// Column 1: items 1 (200) and 6 (200)
+// Column 2: items 2 (100), 4 (250) and 8 (100)
+// Column 3: items 3 (150), 5 (100) and 7 (150)
 const items = [
   { id: 1, height: 200 },
   { id: 2, height: 100 },
@@ -28,7 +28,7 @@ const items = [
 ]
 ---
 
-<Layout title="Basic — fixed columns">
+<Layout title="Basic: fixed columns">
   <h1>Fixed columns (3)</h1>
   <Masonry columns={3} gap="1rem" aria-label="Basic masonry grid" role="region">
     {items.map((item) => (
@@ -39,4 +39,7 @@ const items = [
       </Card>
     ))}
   </Masonry>
+  <button type="button" data-testid="outside">
+    Outside the grid
+  </button>
 </Layout>

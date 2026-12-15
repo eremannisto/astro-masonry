@@ -1,0 +1,42 @@
+---
+import { Masonry } from "@mannisto/astro-masonry/components"
+import Card from "../components/Card.astro"
+import Circle from "../components/Circle.astro"
+import Layout from "../components/Layout.astro"
+
+// autoColumns=200. The breakpoints set the maximum number of columns:
+//   Below 640px: a maximum of 1 column
+//   From 640px: a maximum of 2 columns
+//   From 1024px: a maximum of 3 columns
+const items = [
+  { id: 1, height: 200 },
+  { id: 2, height: 100 },
+  { id: 3, height: 150 },
+  { id: 4, height: 250 },
+  { id: 5, height: 100 },
+  { id: 6, height: 200 },
+  { id: 7, height: 160 },
+  { id: 8, height: 120 },
+  { id: 9, height: 210 },
+  { id: 10, height: 180 },
+  { id: 11, height: 140 },
+  { id: 12, height: 230 },
+]
+---
+
+<Layout title="Auto columns with breakpoints as a maximum">
+  <h1>Auto columns with breakpoint caps</h1>
+  <Masonry
+    autoColumns={200}
+    columns={1}
+    breakpoints={{ 640: 2, 1024: 3 }}
+    gap="1rem"
+    aria-label="Auto breakpoints masonry grid"
+  >
+    {items.map((item) => (
+      <Card color="yellow" height={item.height} testId={`item-${item.id}`}>
+        <Circle color="yellow">{item.id}</Circle>
+      </Card>
+    ))}
+  </Masonry>
+</Layout>

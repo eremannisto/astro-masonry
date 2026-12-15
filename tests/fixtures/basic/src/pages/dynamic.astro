@@ -3,7 +3,7 @@ import { Masonry } from "@mannisto/astro-masonry/components"
 import Layout from "../components/Layout.astro"
 ---
 
-<Layout title="Dynamic — items appended after layout">
+<Layout title="Dynamic: items added after the layout">
   <h1>Dynamic insertion</h1>
   <Masonry columns={1} breakpoints={{ 500: 2 }} gap="1rem" aria-label="Dynamic masonry grid" />
   <button id="add-card" style="margin-top:1rem;">
@@ -12,12 +12,16 @@ import Layout from "../components/Layout.astro"
 </Layout>
 
 <script>
+  let added = 0
+
+  // The docs tell users to add a new item to a column and then send masonry:refresh.
   document.getElementById("add-card")?.addEventListener("click", () => {
-    const col = document.querySelector("[data-masonry-column]") as HTMLElement | null
-    if (!col) return
+    const column = document.querySelector("[data-masonry-column]")
+    if (!column) return
+    added++
     const card = document.createElement("div")
-    card.dataset.testid = `dynamic-item-${Date.now()}`
+    card.dataset.testid = `dynamic-item-${added}`
     card.style.cssText = "height:100px;background:#ccc;border-radius:8px;"
-    col.appendChild(card)
+    column.appendChild(card)
   })
 </script>
