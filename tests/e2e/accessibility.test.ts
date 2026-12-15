@@ -1,33 +1,29 @@
+import { AxeBuilder } from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
-
-const ready = (page: import("@playwright/test").Page) =>
-  page.waitForSelector("[data-masonry][data-masonry-ready]")
+import { waitForReady } from "../lib/grid"
 
 test.describe("Accessibility", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/")
-    await ready(page)
+    await waitForReady(page)
   })
 
-  test("[data-masonry-slot] is removed from DOM after layout", async ({ page }) => {
+  test("the slot is not in the document after the layout", async ({ page }) => {
     await expect(page.locator("[data-masonry-slot]")).not.toBeAttached()
   })
 
-  test("aria-label prop renders on the root element", async ({ page }) => {
-    await expect(page.locator("[data-masonry]")).toHaveAttribute("aria-label", "Basic masonry grid")
+  test("the grid moves the items and does not copy them", async ({ page }) => {
+    await expect(page.getByTestId("link-1")).toHaveCount(1)
+    await page.getByTestId("link-1").focus()
+    await expect(page.getByTestId("link-1")).toBeFocused()
   })
 
-  test("role prop renders on the root element", async ({ page }) => {
-    await expect(page.locator("[data-masonry]")).toHaveAttribute("role", "region")
-  })
+  test("the grid has no WCAG violations that axe can find", async ({ page }) => {
+    const results = await new AxeBuilder({ page })
+      .include("[data-masonry]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze()
 
-  test("slotted items with links remain focusable after layout (not cloned)", async ({ page }) => {
-    // Items are moved, not cloned — each link appears exactly once in the DOM
-    const link1Count = await page.locator("[data-testid='link-1']").count()
-    expect(link1Count).toBe(1)
-
-    // The link is focusable
-    await page.focus("[data-testid='link-1']")
-    await expect(page.locator("[data-testid='link-1']")).toBeFocused()
+    expect(results.violations).toEqual([])
   })
 })

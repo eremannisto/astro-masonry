@@ -1,17 +1,7 @@
 {
   "name": "@mannisto/astro-masonry",
   "version": "1.2.2",
-  "description": "A masonry layout component for Astro.",
-  "license": "MIT",
-  "type": "module",
-  "homepage": "https://github.com/eremannisto/astro-masonry#readme",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/eremannisto/astro-masonry"
-  },
-  "bugs": {
-    "url": "https://github.com/eremannisto/astro-masonry/issues"
-  },
+  "description": "A masonry grid component for Astro, with responsive columns and keyboard navigation.",
   "keywords": [
     "astro",
     "astro-component",
@@ -19,6 +9,17 @@
     "layout",
     "grid"
   ],
+  "homepage": "https://docs.mannisto.io/astro-masonry/overview",
+  "bugs": {
+    "url": "https://github.com/eremannisto/astro-masonry/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eremannisto/astro-masonry.git"
+  },
+  "license": "MIT",
+  "author": "Ere Männistö (https://github.com/eremannisto)",
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -41,23 +42,33 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "prepublishOnly": "pnpm build",
     "format": "vp fmt",
     "lint": "vp check",
     "check": "vp check --fix",
-    "test": "playwright test"
+    "test": "pnpm run build && vitest run && playwright test",
+    "test:types": "vitest run --project types",
+    "test:build": "vitest run --project build",
+    "test:e2e": "playwright test",
+    "test:package": "pnpm run build && vitest run --project package",
+    "prepublishOnly": "pnpm run build"
   },
   "peerDependencies": {
     "astro": ">=3.0.0"
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "^0.5.2",
-    "@playwright/test": "^1.64.1",
-    "@types/node": "^22.20.5",
-    "astro": "^7.4.2",
+    "@arethetypeswrong/core": "^0.18.5",
+    "@astrojs/compiler-rs": "^0.5.3",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "astro": "^7.5.1",
+    "es-check": "^9.9.2",
+    "node-html-parser": "^9.0.21",
+    "publint": "^0.3.25",
     "tsdown": "^0.23.10",
-    "typescript": "^5.9.3",
-    "vite-plus": "^1.9.0"
+    "typescript": "^6.0.3",
+    "vite-plus": "^1.10.0",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.0.9+sha512.34ce82e6780233cf9cad8685029a8f81d2e06196c5a9bad98879f7424940c6817c4e4524fb7d38b8553ceed48b9758b8ebaf1abd3600c232c4c8cf7366086f38"
 }

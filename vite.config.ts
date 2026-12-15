@@ -8,7 +8,7 @@ export default defineConfig({
     sortImports: { newlinesBetween: false, partitionByNewline: true },
     astro: true,
     sortPackageJson: false,
-    ignorePatterns: [".github", "**/*.md", "pnpm-lock.yaml"],
+    ignorePatterns: [".github", "**/*.md", "pnpm-lock.yaml", "tests/results", "playwright-report"],
   },
   lint: {
     plugins: ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "jsdoc"],
@@ -46,10 +46,12 @@ export default defineConfig({
       "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
       "oxc/no-map-spread": "off",
       "unicorn/no-array-reverse": "off",
+      "unicorn/no-array-sort": "off",
     },
     overrides: [
       {
-        files: ["tests/**"],
+        // The stability test changes the width one step after the other.
+        files: ["tests/e2e/layout.test.ts"],
         rules: { "no-await-in-loop": "off" },
       },
     ],

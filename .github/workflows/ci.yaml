@@ -9,38 +9,113 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs do not wait for each other. Only the build and e2e jobs depend on the Astro version,
+# so only these jobs run on the newest Astro 7 and on the lowest version of the peer range.
 jobs:
-  check:
-    name: Lint & Format
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
+      # Format, lint rules and types
       - run: pnpm lint
+      # publint and attw run in the build
       - run: pnpm build
+      - if: always()
+        run: echo "Lint took $(( $(date +%s) - JOB_START )) s" >> "$GITHUB_STEP_SUMMARY"
 
-  test-e2e:
-    name: E2E Tests (Astro ${{ matrix.astro }})
-    needs: check
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:types
+      - if: always()
+        run: echo "Types took $(( $(date +%s) - JOB_START )) s" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build (Astro ${{ matrix.astro }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        astro: [6, 7]
+        astro: ["7", "5.0.0"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install
-      - if: matrix.astro == 6
-        run: pnpm -r update astro@^6.3.7
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.astro != '7'
+        run: pnpm -r update astro@${{ matrix.astro }}
+      - run: pnpm test:build
+      - if: always()
+        run: echo "Build (Astro ${{ matrix.astro }}) took $(( $(date +%s) - JOB_START )) s" >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: E2E (Astro ${{ matrix.astro }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        astro: ["7", "5.0.0"]
+    steps:
+      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.astro != '7'
+        run: pnpm -r update astro@${{ matrix.astro }}
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-astro-${{ matrix.astro }}
+          path: |
+            playwright-report/
+            tests/results/
+          retention-days: 7
+      - if: always()
+        run: echo "E2E (Astro ${{ matrix.astro }}) took $(( $(date +%s) - JOB_START )) s" >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:package
+      - if: always()
+        run: echo "Package took $(( $(date +%s) - JOB_START )) s" >> "$GITHUB_STEP_SUMMARY"

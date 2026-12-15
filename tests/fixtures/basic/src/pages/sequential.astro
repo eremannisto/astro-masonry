@@ -4,10 +4,10 @@ import Card from "../components/Card.astro"
 import Circle from "../components/Circle.astro"
 import Layout from "../components/Layout.astro"
 
-// sequential=true with 3 columns: round-robin distribution
-//   Col 0: items 1, 4, 7
-//   Col 1: items 2, 5, 8
-//   Col 2: items 3, 6, 9
+// sequential with 3 columns puts the items left to right:
+//   Column 1: items 1, 4, 7
+//   Column 2: items 2, 5, 8
+//   Column 3: items 3, 6, 9
 const items = [
   { id: 1, height: 200 },
   { id: 2, height: 100 },
@@ -21,7 +21,7 @@ const items = [
 ]
 ---
 
-<Layout title="Sequential — round-robin distribution">
+<Layout title="Sequential: round-robin order">
   <h1>Sequential (round-robin) columns</h1>
   <Masonry columns={3} sequential gap="1rem" aria-label="Sequential masonry grid">
     {items.map((item) => (

@@ -5,4 +5,4 @@ onlyBuiltDependencies:
   - esbuild
 packages:
   - "."
-  - "tests/e2e/fixtures/*"
+  - "tests/fixtures/*"
