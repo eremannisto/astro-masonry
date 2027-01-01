@@ -26,3 +26,6 @@ dist/
 # Test results
 tests/results/
 playwright-report/
+
+.agents/
+.claude/
