@@ -35,18 +35,12 @@ import { Masonry } from "@mannisto/astro-masonry/components"
 
 ## Documentation
 
-Read the full documentation at [docs.mannisto.io](https://docs.mannisto.io/astro-masonry/overview):
-
-- [Columns](https://docs.mannisto.io/astro-masonry/guides/columns): fixed, responsive and automatic columns
-- [Sequential order](https://docs.mannisto.io/astro-masonry/guides/sequential-order)
-- [Dynamic items](https://docs.mannisto.io/astro-masonry/guides/dynamic-items) and [layout updates](https://docs.mannisto.io/astro-masonry/guides/layout-updates)
-- [Keyboard navigation](https://docs.mannisto.io/astro-masonry/guides/keyboard-navigation) and [accessibility](https://docs.mannisto.io/astro-masonry/guides/accessibility)
-- [Props](https://docs.mannisto.io/astro-masonry/reference/props)
+Read the full documentation [here](https://docs.mannisto.io/astro-masonry).
 
 ## Contributing
 
-Read [CONTRIBUTING.md](./CONTRIBUTING.md) for the setup and the test commands. Report bugs and ideas in [GitHub issues](https://github.com/eremannisto/astro-masonry/issues).
+Read the contributing guide [here](./CONTRIBUTING.md).
 
 ## License
 
-MIT © [Ere Männistö](https://github.com/eremannisto)
+MIT © [Ere Männistö](https://mannisto.io)

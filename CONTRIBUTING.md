@@ -1,5 +1,7 @@
 # Contributing
 
+Report bugs and ideas in the [GitHub issues](https://github.com/eremannisto/astro-masonry/issues).
+
 ## Setup
 
 ```bash
