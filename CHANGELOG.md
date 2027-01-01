@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 (2027-01-01)
+
+### Other changes
+
+- The package has the `CHANGELOG.md` file now.
+- The README has one link to the docs, in place of a list of links.
+
+The code of the package does not change. The update needs no changes to your site.
+
 ## 2.0.0 (2026-12-15)
 
 ### Breaking change

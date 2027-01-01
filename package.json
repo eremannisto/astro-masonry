@@ -1,6 +1,6 @@
 {
   "name": "@mannisto/astro-masonry",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A masonry grid component for Astro, with responsive columns and keyboard navigation.",
   "keywords": [
     "astro",
