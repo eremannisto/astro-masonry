@@ -91,6 +91,7 @@ describe("Packed package", () => {
   it("the tarball has only the files that the package needs", () => {
     const files = pack.files.map((file) => file.path).toSorted()
     expect(files).toEqual([
+      "CHANGELOG.md",
       "LICENSE",
       "README.md",
       "dist/index.d.ts",
